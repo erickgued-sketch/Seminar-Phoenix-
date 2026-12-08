@@ -67,6 +67,16 @@ When the OS "Reduce Motion" setting is on, every loop, entrance, sunburst and fr
 
 One sound per beat. On the completion screen the moment plays first, then `streak` at 1.1 s if this was the day's first completion. Sound is never the only signal and can be turned off in Profile → Sounds.
 
+## Game feel (in the level player)
+These are common game-design techniques built from scratch for NEXTME. No assets from other apps are used.
+- **Answer combos:** each correct answer in a row plays the correct sound a step higher (`correct` → `correct2` → `correct3`). From two in a row, a flame "N IN A ROW" label sits above the progress bar; from three, the bar turns gold. At 3, 5, 10… in a row the feedback panel shows a combo badge, Rai dances (`combo`) and the `combo` flourish plays.
+- **Hearts:** losing one shakes and pops the heart and drops a "−1", with a soft `heart` pop after the `wrong` knock. Rai reacts with a kind shrug (`oops`), never disappointment.
+- **Progress bar:** a light glint sweeps across the filled part every time progress is made.
+- **Results:** three tinted tiles (XP, accuracy, time) pop in 200 ms apart, and the numbers count up with a soft `tally` tick.
+- **Daily streak screen:** the first completion of the day leads to its own screen. Rai holds a flame (`fire`), a flickering 3D flame sits beside the streak number, which rolls up from yesterday's value, and the week strip lights up today. It plays `streak` and reminds you of your streak freezes.
+
+All of it collapses to resting states under Reduce Motion.
+
 ## Cinematic moments
 Three silent 4-second clips play through `Clip` (`expo-video`): the welcome loop behind the onboarding headline, **Chapter N unlocked** at the end of chapters 1–11, and the **program finale** at level 117. They are framed as a 236 pt rounded tile and pop in. They never take sound focus from the user's music, and show a still under Reduce Motion. `milestoneOf(levelId)` in `src/lib/progress.ts` decides which moment a completion earns.
 

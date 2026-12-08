@@ -43,6 +43,12 @@ Generated as native animated GIFs (12 frames, 384×384, transparent) with the ma
 | ANI-08 | `assets/rai/anim/levelup.webp` | `f5247c51-c1d3-4527-ab3f-94706846742d` | Raising a gold star | Every 5th level |
 | ANI-09 | `assets/rai/anim/cheer.webp` | `fb1db47c-81f1-4a0e-9c82-fd39db11d503` | Beckoning "come on" | Today's nudge when the level is not done |
 | RAI-11 | `assets/rai/point.webp` | `9d924009-fbae-466a-8a8c-0532a8c680e8` | Still: pointing ahead | Reduce-motion fallback for ANI-09 |
+| ANI-10 | `assets/rai/anim/oops.webp` + still `rai/oops.webp` | `1d4f9390-8f2c-463e-b1f9-c2b1891a30c4` | Kind "oops": scratches head, shrugs, nods | Wrong answer (feedback panel) |
+| ANI-11 | `assets/rai/anim/fire.webp` + still `rai/fire.webp` | `b6562b56-1059-4f65-9272-1db3bf9fe28e` | Holds a flickering flame, bounces | Daily streak screen |
+| ANI-12 | `assets/rai/anim/combo.webp` + still `rai/combo.webp` | `03138079-d0c6-4f33-b89a-fafa41ca39be` | Happy hop-and-spin dance | Feedback panel at 3+ answers in a row |
+| ANI-13 | `assets/rai/anim/thumbs.webp` + still `rai/thumbs.webp` | `9a50e077-649d-4f03-ba59-8671a50337b4` | Thumbs up with a wink | Animated version of the "encouraging" state |
+
+ANI-10 to ANI-13 were made with `gpt_image_2_6`, `output_format: gif`, 12 frames at 80–90 ms, transparent, with RAI-00 as the reference, at 0.75 credits each (3 in total; balance 9.25 → 6.25). Each loops back to its start pose; the still is a key frame upscaled to 512 px for Reduce Motion.
 
 Generated but not used: a blink frame (`e8464055…`) and a still clapping pose (`432ec0ee…`), superseded by the animations.
 
@@ -149,7 +155,7 @@ Post-processing: CLIP-01's first and last frames still differed slightly, so its
 
 ## Sounds (Sound 3.0, "playful game")
 
-Fourteen sounds in `assets/sounds/`, built in about 2 s by `python3 scripts/make-sounds.py` (add `--sfx <folder>` to use the Higgsfield bowl for the meditation bell). You can audition every sound on the sound board artifact.
+Nineteen sounds in `assets/sounds/`, built in about 2 s by `python3 scripts/make-sounds.py` (add `--sfx <folder>` to use the Higgsfield bowl for the meditation bell). You can audition every sound on the sound board artifact.
 
 **Direction (user feedback after Sound 2.0):** "like the Duolingo or Mario Bros sounds, not the same but something similar". The set is now fully synthesised in two voice families that share one tuning and one small "arcade room" (slap echo plus a tiny reverb):
 - **Chip voices:** band-limited pulse (12.5/25/50 % duty) and triangle waves, pitch bends, rapid arpeggios, triangle bass and noise drums. This is the retro-platformer feel.
@@ -172,6 +178,10 @@ All melodies are original. The intervals those games' signature sounds are known
 | streak | flame whoosh + rising chip sweep + bright ting | first completion of the day |
 | unlock | two curious notes, then a sparkling A-major rise | chapter unlocked |
 | celebrate | original ~2.5 s victory fanfare (lead, chords, bass, drums) | program finale |
+| correct2, correct3 | the correct arpeggio two and four semitones higher | 2nd and 3rd+ correct answer in a row (combo pitch rise) |
+| combo | quick chip trill into a bright ding | 3, 5, 10… answers in a row |
+| heart | soft deflating pop | a heart is lost |
+| tally | tiny chip tick | each step of the XP, accuracy and streak count-ups |
 | bell | Higgsfield singing bowl with decay (`4e2c59be-3b40-44ff-b78b-f038864fa6da`); synthesised bowl as fallback | meditation and focus timers |
 
 Processing: DC removed, silent tail trimmed, loudness set per role (taps quietest, finale loudest), soft-limited to ≤ −3.7 dBFS peak in practice, MP3 112 kbps. Measured: every sound starts within 2 ms, except streak, whose whoosh swells in over ~50 ms and plays 1.1 s after the moment anyway. There is essentially no energy above 16 kHz (≤ 0.7 %), so no harsh aliasing. The Higgsfield sound-effect renders from Sound 2.0 (jobs listed in git history) are no longer used, apart from the bell.

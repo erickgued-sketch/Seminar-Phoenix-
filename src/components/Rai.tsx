@@ -21,6 +21,10 @@ const still = {
   comeback: require('../../assets/rai/comeback.webp'),
   cheer: require('../../assets/rai/point.webp'),
   walk: require('../../assets/rai/idle.webp'),
+  oops: require('../../assets/rai/oops.webp'),
+  fire: require('../../assets/rai/fire.webp'),
+  combo: require('../../assets/rai/combo.webp'),
+  thumbs: require('../../assets/rai/thumbs.webp'),
 } as const;
 export type RaiState = keyof typeof still;
 
@@ -34,12 +38,18 @@ const anim: Partial<Record<RaiState, number>> = {
   breathing: require('../../assets/rai/anim/breathing.webp'),
   cheer: require('../../assets/rai/anim/cheer.webp'),
   walk: require('../../assets/rai/anim/walk.webp'),
+  oops: require('../../assets/rai/anim/oops.webp'),
+  fire: require('../../assets/rai/anim/fire.webp'),
+  combo: require('../../assets/rai/anim/combo.webp'),
+  thumbs: require('../../assets/rai/anim/thumbs.webp'),
+  encouraging: require('../../assets/rai/anim/thumbs.webp'),
 };
 
 const alt: Record<RaiState, string> = {
   idle: 'Rai', welcome: 'Rai waving', happy: 'Rai clapping', thinking: 'Rai thinking', focus: 'Rai focused', celebrate: 'Rai celebrating',
   levelup: 'Rai holding a star', encouraging: 'Rai giving a thumbs up', breathing: 'Rai meditating', comeback: 'Rai welcoming you back',
   cheer: 'Rai cheering you on', walk: 'Rai walking forward',
+  oops: 'Rai shrugging kindly', fire: 'Rai holding a flame', combo: 'Rai doing a happy dance', thumbs: 'Rai giving a thumbs up',
 };
 
 export function Rai({ state = 'idle', size = 140, breathe }: { state?: RaiState; size?: number; breathe?: number }) {

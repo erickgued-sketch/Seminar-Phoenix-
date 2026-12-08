@@ -215,14 +215,20 @@ export function Bar({ value, color = colors.primary, height = 12 }: { value: num
   const pct = Math.max(0, Math.min(1, value));
   const reduce = useReduceMotion();
   const w = useState(() => new Animated.Value(pct))[0];
+  const glint = useState(() => new Animated.Value(1))[0];
+  const [prev, setPrev] = useState(pct);
+  if (pct !== prev) setPrev(pct); // tracked during render (no effect), so the glint knows the bar grew
+  const grew = pct > prev;
   useEffect(() => {
     if (reduce) w.setValue(pct);
     else Animated.spring(w, { toValue: pct, friction: 9, tension: 60, useNativeDriver: false }).start(); // width cannot use the native driver
+    if (!reduce && grew) { glint.setValue(0); Animated.timing(glint, { toValue: 1, duration: 700, delay: 120, useNativeDriver: false }).start(); } // a light sweep when progress is made
   }, [pct, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(pct * 100) }} style={{ height, borderRadius: height, backgroundColor: colors.line, overflow: 'hidden' }}>
       <Animated.View style={{ width: w.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }), height, borderRadius: height, backgroundColor: color }}>
         <View style={{ position: 'absolute', top: 2, left: 6, right: 6, height: Math.max(2, height * 0.22), borderRadius: height, backgroundColor: colors.gloss }} />
+        <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, width: 28, backgroundColor: 'rgba(255,255,255,0.45)', transform: [{ skewX: '-20deg' }], left: glint.interpolate({ inputRange: [0, 1], outputRange: ['-20%', '110%'] }), opacity: glint.interpolate({ inputRange: [0, 0.1, 0.9, 1], outputRange: [0, 1, 1, 0] }) }} />
       </Animated.View>
     </View>
   );

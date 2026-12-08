@@ -1,4 +1,4 @@
-"""Builds the app's 14 UI sounds into assets/sounds/*.mp3 — Sound 3.0, "playful game" style.
+"""Builds the app's 19 UI sounds into assets/sounds/*.mp3 — Sound 3.0, "playful game" style.
 
     python3 scripts/make-sounds.py                 # everything synthesised
     python3 scripts/make-sounds.py --sfx <folder>  # same, but the meditation bell uses the Higgsfield render raw-bell.mp3
@@ -145,11 +145,26 @@ def s_card():     # little swoop
 def s_check():    # two-note chip tick (rising fifth)
     return room(seq([(0, chip("C6", 0.05, 0.5, 0.03), 0.8), (0.045, chip("G6", 0.12, 0.25, 0.06), 0.9)], 0.17), 0.18, 80, 0.05, 0.12)
 
-def s_correct():  # happy major arpeggio, ringing top note + sparkle
-    ev = [(0.00, pluck("C6", 0.12, 0.08), 0.8), (0.055, pluck("E6", 0.12, 0.08), 0.85), (0.11, pluck("G6", 0.45, 0.22, 0.35), 1.0),
-          (0.00, chip("C5", 0.10, 0.5, 0.05, bend=0, bright=0.7), 0.25), (0.11, chip("G5", 0.2, 0.5, 0.1, bend=0, bright=0.7), 0.25),
-          (0.16, sparkle(0.3, 11, 3200, 4), 0.35)]
+def s_correct(up=0):  # happy major arpeggio, ringing top note + sparkle; `up` semitones for answer combos
+    k = 2 ** (up / 12)
+    ev = [(0.00, pluck(hz("C6") * k, 0.12, 0.08), 0.8), (0.055, pluck(hz("E6") * k, 0.12, 0.08), 0.85), (0.11, pluck(hz("G6") * k, 0.45, 0.22, 0.35), 1.0),
+          (0.00, chip(hz("C5") * k, 0.10, 0.5, 0.05, bend=0, bright=0.7), 0.25), (0.11, chip(hz("G5") * k, 0.2, 0.5, 0.1, bend=0, bright=0.7), 0.25),
+          (0.16, sparkle(0.3, 11 + up, 3200 * k, 4 + up // 2), 0.35)]
     return room(seq(ev, 0.56), 0.2, 90, 0.08, 0.2)
+
+def s_combo():    # combo flourish: quick chip trill up into a bright "ding", plays right after a combo answer
+    trill = ["E6", "G6", "B6", "D7"]
+    ev = [(i * 0.04, chip(n, 0.06, 0.125, 0.035, bend=0), 0.6) for i, n in enumerate(trill)]
+    ev += [(0.17, pluck("E7", 0.4, 0.2, 0.45, -80), 0.9), (0.17, chip("B6", 0.3, 0.25, 0.14, vib=14, bright=0.8), 0.35), (0.2, sparkle(0.35, 71, 3600, 6), 0.4)]
+    return room(seq(ev, 0.6), 0.24, 90, 0.08, 0.25)
+
+def s_heart():    # heart lost: a soft deflating pop, short so it never feels like punishment
+    n = secs(0.22); f = glide(hz("A5"), hz("A4"), n, 0.8)
+    pop = sine(f) * adsr(n, 0.002, 0.07, 0.0, 0.05) + 0.25 * tri(f) * adsr(n, 0.002, 0.05, 0.0, 0.05)
+    return room(seq([(0, drum("hat", 0.012, 9), 0.25), (0.004, pop, 1.0)], 0.24), 0.12, 80, 0.04, 0.12)
+
+def s_tally():    # tiny count-up tick for XP and stats
+    return seq([(0, chip("A6", 0.03, 0.5, 0.012, bend=0, bright=0.85), 1.0)], 0.035)
 
 def s_wrong():    # soft comic "bwoop": down a fourth with a droopy slide, warm and low
     n1, n2 = secs(0.12), secs(0.26)
@@ -219,11 +234,11 @@ def s_bell():     # calm meditation bowl (deliberately not "game")
     y = sum(a * np.sin(2 * np.pi * f * m * t) * np.exp(-t / d) for m, a, d in ((1, 1.0, 1.2), (2.76, 0.45, 0.6), (5.4, 0.25, 0.35), (8.93, 0.1, 0.2)))
     return y * np.minimum(1, t / 0.004)
 
-SOUNDS = {"tap": s_tap, "select": s_select, "card": s_card, "check": s_check, "correct": s_correct, "wrong": s_wrong, "xp": s_xp,
+SOUNDS = {"correct2": lambda: s_correct(2), "correct3": lambda: s_correct(4), "combo": s_combo, "heart": s_heart, "tally": s_tally, "tap": s_tap, "select": s_select, "card": s_card, "check": s_check, "correct": s_correct, "wrong": s_wrong, "xp": s_xp,
           "nudge": s_nudge, "complete": s_complete, "levelup": s_levelup, "bell": s_bell, "unlock": s_unlock, "streak": s_streak, "celebrate": s_celebrate}
 
 # Perceived level per role (RMS of the active part, dBFS): constant sounds sit low, payoffs sit high.
-LEVEL = {"tap": -27, "select": -25, "card": -27, "check": -23, "correct": -19, "wrong": -23, "xp": -21, "nudge": -24,
+LEVEL = {"correct2": -19, "correct3": -19, "combo": -19, "heart": -24, "tally": -30, "tap": -27, "select": -25, "card": -27, "check": -23, "correct": -19, "wrong": -23, "xp": -21, "nudge": -24,
          "complete": -18, "levelup": -17, "bell": -21, "unlock": -18, "streak": -19, "celebrate": -16}
 
 def load(path):

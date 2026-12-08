@@ -67,20 +67,43 @@ export function Feedback({ shake = 0, pop = 0, children, style }: { shake?: numb
 }
 
 /** Number that counts up to `to` (e.g. XP earned). */
-export function CountUp({ to, prefix = '', duration = 900, style, color }: { to: number; prefix?: string; duration?: number; style?: StyleProp<TextStyle>; color?: string }) {
+export function CountUp({ to, from = 0, prefix = '', suffix = '', duration = 900, delay = 0, style, color, v = 'h2', onTick }: { to: number; from?: number; prefix?: string; suffix?: string; duration?: number; delay?: number; style?: StyleProp<TextStyle>; color?: string; v?: 'h2' | 'h1' | 'hero'; onTick?: () => void }) {
   const reduce = useReduceMotion();
-  const [n, setN] = useState(0);
+  const [n, setN] = useState(from);
   useEffect(() => {
     if (reduce) return;
-    const start = Date.now();
-    const id = setInterval(() => {
-      const p = Math.min(1, (Date.now() - start) / duration);
-      setN(Math.round(to * (1 - Math.pow(1 - p, 3))));
-      if (p === 1) clearInterval(id);
-    }, 33);
-    return () => clearInterval(id);
-  }, [to, duration, reduce]);
-  return <Txt v="h2" color={color} style={style}>{prefix}{reduce ? to : n}</Txt>;
+    let id: ReturnType<typeof setInterval> | undefined;
+    let last = from;
+    const t0 = setTimeout(() => {
+      const start = Date.now();
+      id = setInterval(() => {
+        const p = Math.min(1, (Date.now() - start) / duration);
+        const v2 = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3)));
+        if (v2 !== last) { last = v2; onTick?.(); } // a soft tick per step, like a counter rolling
+        setN(v2);
+        if (p === 1) clearInterval(id);
+      }, 45);
+    }, delay);
+    return () => { clearTimeout(t0); if (id) clearInterval(id); };
+  }, [to, from, duration, delay, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <Txt v={v} color={color} style={style}>{prefix}{reduce ? to : n}{suffix}</Txt>;
+}
+
+/** A living flame: quick irregular scale/tilt flicker. Still under Reduce Motion. */
+export function Flicker({ children }: { children: React.ReactNode }) {
+  const reduce = useReduceMotion();
+  const a = useState(() => new Animated.Value(0))[0];
+  useEffect(() => {
+    if (reduce) { a.setValue(0); return; }
+    const loop = Animated.loop(Animated.sequence([0.6, 0.15, 1, 0.35, 0.8, 0].map((v, i) => Animated.timing(a, { toValue: v, duration: [140, 110, 160, 120, 150, 130][i], easing: Easing.inOut(Easing.quad), useNativeDriver: true }))));
+    loop.start();
+    return () => loop.stop();
+  }, [reduce]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <Animated.View style={{ transform: [{ scaleY: a.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) }, { scaleX: a.interpolate({ inputRange: [0, 1], outputRange: [1, 0.96] }) }, { rotate: a.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['-2deg', '2deg', '-1deg'] }) }] }}>
+      {children}
+    </Animated.View>
+  );
 }
 
 /** Slides content in from the side it logically comes from (next = from the right). */

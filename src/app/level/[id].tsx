@@ -1,25 +1,25 @@
 // Level Player: LEARN → REINFORCE → REFLECT → APPLY (personalised) → done.
 // PROVE happens later from Today (evidence), and REINFORCE LATER via spaced review (?review=1).
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useMemo, useState } from 'react';
-import { Image, PanResponder, Pressable, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Animated, Image, PanResponder, Pressable, View } from 'react-native';
 import { Art } from '@/components/Art';
 import { Clip } from '@/components/Clip';
 import { Icon } from '@/components/Icon';
 import { ExerciseView, shuffle } from '@/components/Exercises';
-import { Confetti, CountUp, Float, PopIn, Rays, Slide } from '@/components/fx';
+import { Confetti, CountUp, Flicker, Float, PopIn, Rays, Slide } from '@/components/fx';
 import { Rai, RaiSays } from '@/components/Rai';
-import { Bar, Button, Card, Enter, Field, IconButton, Label, Note, Pill, Screen, Txt, haptic } from '@/components/ui';
+import { Bar, Button, Card, Check, Enter, Field, IconButton, Label, Note, Pill, Screen, Txt, haptic, useReduceMotion } from '@/components/ui';
 import { chapterOf, levelById, path } from '@/content/curriculum';
 import { chapterArt } from '@/content/art';
 import { useLang, useT } from '@/lib/i18n';
 import { play } from '@/lib/sound';
-import { today } from '@/lib/dates';
+import { addDays, diffDays, today, weekStart } from '@/lib/dates';
 import { milestoneOf } from '@/lib/progress';
 import { activeGoal, useStore } from '@/lib/store';
 import { chapterTint, colors, elevation, radius, space } from '@/theme/tokens';
 
-type Phase = 'learn' | 'reinforce' | 'reflect' | 'apply' | 'done' | 'rest';
+type Phase = 'learn' | 'reinforce' | 'reflect' | 'apply' | 'done' | 'rest' | 'streak';
 const HEARTS = 5;
 
 export default function LevelPlayer() {
@@ -49,6 +49,11 @@ export default function LevelPlayer() {
   const [attempt, setAttempt] = useState(0);
   const [dir, setDir] = useState<1 | -1>(1);
   const [streakUp, setStreakUp] = useState(0); // > 0 when this completion extended the daily streak
+  const [combo, setCombo] = useState(0); // correct answers in a row
+  const [heartHit, setHeartHit] = useState(0); // bumps on every heart lost (drives the heart animation)
+  const [startedAt] = useState(() => Date.now());
+  const [elapsed, setElapsed] = useState(0);
+  const freezes = useStore((s) => s.streak.freezes);
 
   if (!level) {
     return (
@@ -71,10 +76,21 @@ export default function LevelPlayer() {
 
   const answer = (ok: boolean) => {
     haptic(ok ? 'ok' : 'bad');
-    play(ok ? 'correct' : 'wrong');
     setResult(ok);
-    if (ok) setCorrect((c) => c + 1);
-    else setHearts((h) => h - 1);
+    if (ok) {
+      // Each answer in a row sounds a step higher; 3, 5, 10… in a row earn a flourish.
+      const c = combo + 1;
+      setCombo(c);
+      setCorrect((x) => x + 1);
+      play(c >= 3 ? 'correct3' : c === 2 ? 'correct2' : 'correct');
+      if (c === 3 || c === 5 || (c > 5 && c % 5 === 0)) setTimeout(() => play('combo', 0.9), 280);
+    } else {
+      setCombo(0);
+      setHearts((h) => h - 1);
+      setHeartHit((h) => h + 1);
+      play('wrong');
+      setTimeout(() => play('heart', 0.8), 200);
+    }
   };
   const next = () => {
     const outOfHearts = hearts <= 0;
@@ -83,6 +99,7 @@ export default function LevelPlayer() {
     if (exI + 1 < exercises.length) return setExI(exI + 1);
     if (isReview) {
       reviewLevel(level.id, correct >= exercises.length - 1);
+      setElapsed(Date.now() - startedAt);
       play('complete');
       return setPhase('done');
     }
@@ -95,12 +112,10 @@ export default function LevelPlayer() {
     const firstToday = useStore.getState().streak.lastActive !== today();
     completeLevel(level.id, { score, reflection: reflection.trim(), commit: commit.trim() || level.apply[lang] });
     const m = milestoneOf(level.id);
-    // One sound per beat: the moment itself, then (if earned) the streak flame as the stats land.
+    // One sound per beat: the moment here; the streak gets its own screen right after.
     play(m?.kind === 'program' ? 'celebrate' : m?.kind === 'chapter' ? 'unlock' : n % 5 === 0 ? 'levelup' : 'complete');
-    if (firstToday) {
-      setStreakUp(useStore.getState().streak.current);
-      setTimeout(() => play('streak', 0.8), 1100);
-    }
+    setElapsed(Date.now() - startedAt);
+    if (firstToday) setStreakUp(useStore.getState().streak.current);
     haptic('ok');
     setPhase('done');
   };
@@ -110,13 +125,16 @@ export default function LevelPlayer() {
   const top = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.sm }}>
       <IconButton icon="close" plain label={t('Salir del nivel', 'Leave level')} onPress={exit} color={colors.text3} />
-      <View style={{ flex: 1 }}><Bar value={at / steps} color={colors.success} height={16} /></View>
-      {!isReview ? (
-        <View accessible accessibilityLabel={t(`${hearts} vidas`, `${hearts} hearts`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minWidth: 44, justifyContent: 'flex-end' }}>
-          <Icon name="heart" color={colors.danger} size={22} filled />
-          <Txt v="h3" color={colors.danger}>{Math.max(0, hearts)}</Txt>
-        </View>
-      ) : <Icon name="repeat" color={colors.infoDeep} size={22} weight={2.4} />}
+      <View style={{ flex: 1, gap: 2 }}>
+        {combo >= 2 && phase === 'reinforce' ? (
+          <PopIn k={combo} style={{ position: 'absolute', top: -20, left: 4, flexDirection: 'row', alignItems: 'center', gap: 3, zIndex: 2 }}>
+            <Art name="flame" size={18} />
+            <Txt v="label" color={colors.primaryDeep} accessibilityLabel={t(`${combo} seguidas`, `${combo} in a row`)}>{t(`${combo} SEGUIDAS`, `${combo} IN A ROW`)}</Txt>
+          </PopIn>
+        ) : null}
+        <Bar value={at / steps} color={combo >= 3 && phase === 'reinforce' ? colors.gold : colors.success} height={16} />
+      </View>
+      {!isReview ? <Hearts n={Math.max(0, hearts)} hit={heartHit} label={t(`${hearts} vidas`, `${hearts} hearts`)} /> : <Icon name="repeat" color={colors.infoDeep} size={22} weight={2.4} />}
     </View>
   );
 
@@ -186,7 +204,7 @@ export default function LevelPlayer() {
         <Enter k={`${exI}-${String(result)}`}>
           <View style={{ gap: space.sm }} accessibilityLiveRegion="polite">
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-              <Rai state={result ? 'happy' : 'encouraging'} size={72} />
+              <Rai state={result ? (combo >= 3 ? 'combo' : 'happy') : 'oops'} size={76} />
               <View style={{ flex: 1, gap: 2 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: result ? colors.success : colors.danger, alignItems: 'center', justifyContent: 'center' }}>
@@ -194,6 +212,11 @@ export default function LevelPlayer() {
                   </View>
                   <Txt v="h2" color={result ? colors.successDeep : colors.dangerDeep}>{result ? t('¡Correcto!', 'Correct!') : t('Casi. Mira por qué:', 'Almost. Here is why:')}</Txt>
                 </View>
+                {result && (combo === 3 || combo === 5 || (combo > 5 && combo % 5 === 0)) ? (
+                  <PopIn delay={220} style={{ alignSelf: 'flex-start' }}>
+                    <Pill art="flame" value={t(`¡${combo} seguidas!`, `${combo} in a row!`)} label={t(`${combo} respuestas correctas seguidas`, `${combo} correct answers in a row`)} />
+                  </PopIn>
+                ) : null}
                 <Txt v="body" color={colors.text}>{ex.why[lang]}</Txt>
               </View>
             </View>
@@ -271,6 +294,45 @@ export default function LevelPlayer() {
     );
   }
 
+  // ---------- STREAK (first completion of the day) ----------
+  if (phase === 'streak') {
+    const day = today();
+    const ws = weekStart(day);
+    const week = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
+    const names = lang === 'en' ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+    return (
+      <Screen tint={colors.primarySoft} footer={<Button testID="streak-continue" iconRight="arrow" label={first === '1' ? t('Ver mi programa', 'See my program') : t('Continuar', 'Continue')} onPress={exit} />}>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: space.md, paddingVertical: space.md }}>
+          <View style={{ alignItems: 'center', justifyContent: 'center', width: 260, height: 220 }}>
+            <Rays size={280} color={colors.primary} />
+            <Rai state="fire" size={210} />
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Flicker><Art name="flame" size={64} /></Flicker>
+            <CountUp v="hero" from={Math.max(0, streakUp - 1)} to={streakUp} delay={350} duration={500} color={colors.primaryDeep} style={{ fontSize: 72, lineHeight: 78 }} onTick={() => play('tally', 0.5)} />
+          </View>
+          <Txt v="h1" center>{t(`${streakUp === 1 ? 'día' : 'días'} de racha`, `day${streakUp === 1 ? '' : 's'} streak`)}</Txt>
+          <Txt v="body" color={colors.text2} center>{streakUp === 1 ? t('¡Empezaste tu racha! Vuelve mañana para mantenerla viva.', 'You started a streak! Come back tomorrow to keep it alive.') : t('Cada día cuenta. Mañana, otro paso.', 'Every day counts. Another step tomorrow.')}</Txt>
+          <Card level={2} style={{ alignSelf: 'stretch', gap: space.sm }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }} accessibilityLabel={t('Tu semana', 'Your week')}>
+              {week.map((d, i) => {
+                const lit = d <= day && diffDays(d, day) < streakUp;
+                const isToday = d === day;
+                return (
+                  <View key={d} style={{ alignItems: 'center', gap: 6, minWidth: 34 }}>
+                    <Txt v="label" color={isToday ? colors.primaryDeep : colors.text3}>{names[i]}</Txt>
+                    {isToday ? <PopIn delay={700}><Check on size={30} /></PopIn> : lit ? <Check on size={30} /> : <View style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: colors.sunken }} />}
+                  </View>
+                );
+              })}
+            </View>
+            <Note>{t(`${freezes} protector(es) de racha guardados: si un día no puedes, tu racha se mantiene.`, `${freezes} streak freeze(s) saved: miss a day and your streak is kept.`)}</Note>
+          </Card>
+        </View>
+      </Screen>
+    );
+  }
+
   // ---------- DONE ----------
   // A staged reveal: hero (clip or rays + Rai) → headline → stats pop in one by one → takeaway card.
   const ms = isReview ? null : milestoneOf(level.id);
@@ -281,7 +343,7 @@ export default function LevelPlayer() {
     : first === '1' ? t('Cumpliste tu primera promesa', 'You kept your first promise')
     : milestone ? t(`¡Hito: nivel ${n}!`, `Milestone: level ${n}!`) : t('¡Nivel completado!', 'Level complete!');
   return (
-    <Screen tint={milestone || ms ? colors.primarySoft : undefined} footer={<Button testID="done" iconRight="arrow" label={first === '1' ? t('Ver mi programa', 'See my program') : ms?.kind === 'chapter' ? t('Empezar el capítulo', 'Start the chapter') : t('Continuar', 'Continue')} onPress={exit} />}>
+    <Screen tint={milestone || ms ? colors.primarySoft : undefined} footer={<Button testID="done" iconRight="arrow" label={first === '1' && !streakUp ? t('Ver mi programa', 'See my program') : ms?.kind === 'chapter' ? t('Empezar el capítulo', 'Start the chapter') : t('Continuar', 'Continue')} sound={streakUp ? null : 'tap'} onPress={() => { if (streakUp > 0 && !isReview) { play('streak', 0.85); setPhase('streak'); } else exit(); }} />}>
       <Confetti k={level.id} count={isReview ? 18 : ms ? 70 : milestone ? 60 : 40} />
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: space.md, paddingVertical: space.md }}>
         {ms ? (
@@ -300,17 +362,13 @@ export default function LevelPlayer() {
         {ms?.kind === 'chapter' ? <Txt v="h3" color={colors.primaryDeep} center>{ms.next.title[lang]}</Txt> : null}
         {ms?.kind === 'program' ? <Txt v="body" color={colors.text2} center>{t(`${n} niveles completados. Sigue repasando y aplicando: ahí es donde ocurre el cambio.`, `${n} levels completed. Keep reviewing and applying: that is where the change happens.`)}</Txt> : null}
         {first === '1' ? <Txt v="body" color={colors.text2} center>{t('Tu próxima versión ya empezó.', 'Your next self has started.')}</Txt> : null}
-        <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap', justifyContent: 'center' }}>
-          <PopIn delay={450}><Stat art="focus" label={t('Aciertos', 'Correct')} value={`${correct}/${exercises.length}`} /></PopIn>
-          <PopIn delay={650}><Stat art="gem" label="XP" value={isReview ? 5 : 20 + Math.round(score / 10)} /></PopIn>
+        <View style={{ flexDirection: 'row', gap: space.sm, justifyContent: 'center', alignSelf: 'stretch' }}>
+          <PopIn delay={450} style={{ flex: 1 }}><Stat art="gem" label="XP" tint={colors.gold} count={isReview ? 5 : 20 + Math.round(score / 10)} prefix="+" /></PopIn>
+          <PopIn delay={650} style={{ flex: 1 }}><Stat art="focus" label={t('Precisión', 'Accuracy')} tint={score >= 80 ? colors.success : colors.info} count={score} suffix="%" /></PopIn>
+          <PopIn delay={850} style={{ flex: 1 }}><Stat art="trophy" label={t('Tiempo', 'Time')} tint={colors.primary} text={mmss(elapsed)} /></PopIn>
         </View>
-        {streakUp > 0 ? (
-          <PopIn delay={1100}>
-            <Pill art="flame" value={t(`Racha: ${streakUp} ${streakUp === 1 ? 'día' : 'días'}`, `Streak: ${streakUp} ${streakUp === 1 ? 'day' : 'days'}`)} label={t(`Racha de ${streakUp} días`, `${streakUp}-day streak`)} />
-          </PopIn>
-        ) : null}
         {!isReview ? (
-          <Enter delay={1250} style={{ alignSelf: 'stretch' }}>
+          <Enter delay={1150} style={{ alignSelf: 'stretch' }}>
             <Card level={2} style={{ gap: 6 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Float><Art name="star" size={34} /></Float>
@@ -326,14 +384,42 @@ export default function LevelPlayer() {
   );
 }
 
-function Stat({ label, value, art }: { label: string; value: string | number; art: 'focus' | 'gem' }) {
+function Stat({ label, art, tint, count, prefix = '', suffix = '', text }: { label: string; art: 'focus' | 'gem' | 'trophy'; tint: string; count?: number; prefix?: string; suffix?: string; text?: string }) {
   return (
-    <View style={{ backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, paddingVertical: 10, paddingHorizontal: space.md, alignItems: 'center', minWidth: 116, flexDirection: 'row', gap: 8, ...elevation(1) }}>
-      <Art name={art} size={36} />
-      <View>
-        {typeof value === 'number' ? <CountUp to={value} prefix="+" color={colors.primaryDeep} /> : <Txt v="h2" color={colors.primaryDeep}>{value}</Txt>}
-        <Txt v="label" color={colors.text2}>{label.toUpperCase()}</Txt>
+    <View style={{ borderRadius: radius.md, borderWidth: 2, borderColor: tint, backgroundColor: tint, overflow: 'hidden', ...elevation(1) }}>
+      <Txt v="label" center color={colors.onPrimary} style={{ paddingVertical: 4, fontSize: 10.5 }}>{label.toUpperCase()}</Txt>
+      <View style={{ backgroundColor: colors.surface, borderRadius: radius.md - 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 6 }}>
+        <Art name={art} size={28} />
+        {count !== undefined ? <CountUp to={count} prefix={prefix} suffix={suffix} color={colors.text} delay={500} onTick={() => play('tally', 0.35)} /> : <Txt v="h2" color={colors.text}>{text}</Txt>}
       </View>
     </View>
   );
 }
+
+/** Hearts left: shakes, flashes and drops a "−1" each time one is lost. */
+function Hearts({ n, hit, label }: { n: number; hit: number; label: string }) {
+  const reduce = useReduceMotion();
+  const a = useState(() => new Animated.Value(0))[0];
+  useEffect(() => {
+    if (!hit || reduce) return;
+    a.setValue(0);
+    Animated.timing(a, { toValue: 1, duration: 750, useNativeDriver: true }).start();
+  }, [hit, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shake = a.interpolate({ inputRange: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 1], outputRange: [0, -5, 5, -4, 4, 0, 0] });
+  const pop = a.interpolate({ inputRange: [0, 0.15, 0.4, 1], outputRange: [1, 1.35, 0.9, 1] });
+  return (
+    <View accessible accessibilityLabel={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minWidth: 48, justifyContent: 'flex-end' }}>
+      <Animated.View style={{ transform: [{ translateX: shake }, { scale: pop }] }}>
+        <Icon name="heart" color={colors.danger} size={22} filled />
+      </Animated.View>
+      <Txt v="h3" color={colors.danger}>{n}</Txt>
+      {hit ? (
+        <Animated.View pointerEvents="none" style={{ position: 'absolute', right: 0, top: -2, opacity: a.interpolate({ inputRange: [0, 0.2, 0.8, 1], outputRange: [0, 1, 1, 0] }), transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [0, 26] }) }] }}>
+          <Txt v="label" color={colors.dangerDeep}>−1</Txt>
+        </Animated.View>
+      ) : null}
+    </View>
+  );
+}
+
+const mmss = (ms: number) => { const s = Math.max(1, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };

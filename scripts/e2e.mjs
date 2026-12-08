@@ -96,7 +96,9 @@ await step('level 1: four reinforce games + explanations', async () => {
   for (const i of [0, 1, 2, 3, 4, 5, 6]) await tap(`tile-${i}`);
   await shot('05-order');
   await tap('check'); await see('¡Correcto!'); await tap('continue');
-  await tap('opt-1'); await tap('check'); await tap('continue'); // scenario
+  await tap('opt-1'); await tap('check'); // scenario: third correct answer in a row
+  await see('3 seguidas'); await page.waitForTimeout(500); await shot('06b-combo');
+  await tap('continue');
 });
 
 await step('level 1: reflect → apply → first win, no sign-up wall', async () => {
@@ -111,6 +113,8 @@ await step('level 1: reflect → apply → first win, no sign-up wall', async ()
   await shot('07-first-win');
   results.push(['INFO', 'time to first win (automated run)', `${Math.round((Date.now() - t0) / 1000)} s`]);
   await tap('done');
+  await see('día de racha'); await page.waitForTimeout(1200); await shot('07b-streak'); // first completion of the day → streak screen
+  await tap('streak-continue');
 });
 
 await step('today: mission, evidence (PROVE), morning prime', async () => {
