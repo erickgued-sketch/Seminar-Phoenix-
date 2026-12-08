@@ -153,37 +153,36 @@ Post-processing: CLIP-01's first and last frames still differed slightly, so its
 | Store screenshots frames, launch cover, social creatives | Depend on final store copy and device frames. | Compose real app screenshots (`docs/screenshots/`) over CH-08 / ONB-01. |
 | Splash at full resolution | `splash-icon.png` is a 400 px derivative of RAI-02. | Regenerate RAI-02 at 2k if a larger splash is wanted. |
 
-## Sounds (Sound 3.0, "playful game")
+## Sounds (Sound 4.0, "cinematic")
 
-Nineteen sounds in `assets/sounds/`, built in about 2 s by `python3 scripts/make-sounds.py` (add `--sfx <folder>` to use the Higgsfield bowl for the meditation bell). You can audition every sound on the sound board artifact.
+Nineteen stereo sounds in `assets/sounds/` (0.95 MB), built in about 7 s by `python3 scripts/make-sounds.py` (needs numpy and scipy; add `--sfx <folder>` to use the Higgsfield bowl for the meditation bell). You can audition them all on the sound board artifact.
 
-**Direction (user feedback after Sound 2.0):** "like the Duolingo or Mario Bros sounds, not the same but something similar". The set is now fully synthesised in two voice families that share one tuning and one small "arcade room" (slap echo plus a tiny reverb):
-- **Chip voices:** band-limited pulse (12.5/25/50 % duty) and triangle waves, pitch bends, rapid arpeggios, triangle bass and noise drums. This is the retro-platformer feel.
-- **Pluck voices:** rounded sine/triangle plucks that spring up into the note, with a soft bell partial. This is the bright learning-app feel.
+**Direction (user feedback after Sound 3.0):** "like something like Hans Zimmer". The set is now cinematic sound design in the style of modern epic film scores. Every motif is original: no theme, melody or recording from any score is used. The tonal centre is D throughout.
 
-All melodies are original. The intervals those games' signature sounds are known for (for example a coin's rising fourth) are avoided: check rises a fifth, XP is a major-triad blip, level-up is a scale run rather than a chord glissando, and the fanfares are new tunes.
+The engine is all synthesis:
+- **Felt piano:** inharmonic partials with a soft hammer.
+- **String ensembles:** five detuned band-limited saws per note, as sustained swells or staccato ostinatos.
+- **Brass:** a detuned saw stack with an opening filter "bite" and drive. The **braam** is a low major chord with sub, an opening filter and heavy drive.
+- **Taiko:** a pitched membrane plus slap. Also sub **booms**, noise-and-saw **risers**, a wordless formant **choir**, shimmer and a clock **tick**.
+- **Space:** everything goes through a synthetic stereo hall: a decorrelated L/R impulse response with early reflections, a darker late tail and RT60 from 0.6 s (taps) to 3.8 s (finale).
 
 | Sound | Character | Where it plays |
 |---|---|---|
-| tap | bubbly pop (sine drop 1.1 kHz → 520 Hz) | every press |
-| select | springy chip blip | choosing an answer or chip |
-| card | little triangle swoop | next lesson card |
-| check | two-note chip tick (C6 → G6) | habits, priorities |
-| correct | happy C-E-G pluck arpeggio, ringing top note + sparkle, chip body | right answer |
-| wrong | soft comic "bwoop" down a fourth with a droopy slide | wrong answer |
-| xp | coin-style G6-B6-D7 blip with vibrato | evidence logged |
-| nudge | friendly "boop-bip" | coach answers |
-| complete | 8-bit fanfare: run up, bounce, held C chord, triangle bass, kick/snare | level complete |
-| levelup | power-up scale run into a shining tremolo chord | every 5th level |
-| streak | flame whoosh + rising chip sweep + bright ting | first completion of the day |
-| unlock | two curious notes, then a sparkling A-major rise | chapter unlocked |
-| celebrate | original ~2.5 s victory fanfare (lead, chords, bass, drums) | program finale |
-| correct2, correct3 | the correct arpeggio two and four semitones higher | 2nd and 3rd+ correct answer in a row (combo pitch rise) |
-| combo | quick chip trill into a bright ding | 3, 5, 10… answers in a row |
-| heart | soft deflating pop | a heart is lost |
-| tally | tiny chip tick | each step of the XP, accuracy and streak count-ups |
-| bell | Higgsfield singing bowl with decay (`4e2c59be-3b40-44ff-b78b-f038864fa6da`); synthesised bowl as fallback | meditation and focus timers |
+| tap · select · check · nudge | felt-piano touches (D3; A3; D4→A4; F#4→A4), short room | presses, options, checkboxes, coach |
+| card | airy whoosh over a quiet string swell | next lesson card |
+| tally | clock-like tick | count-ups |
+| correct · correct2 · correct3 | D-major piano arpeggio over warm strings, +2 / +4 semitones for combos | right answers in a row |
+| wrong | low cello sigh down a half step, cushioned by a soft sub | wrong answer |
+| heart | low piano note and soft sub | heart lost |
+| xp | high piano and string shimmer | evidence logged |
+| combo | taiko + brass stab + rising strings | 3, 5, 10… in a row |
+| complete | taiko + major braam + strings + piano answer | level complete |
+| levelup | riser → taiko, boom and suspended brass resolving to major, string ostinato tail | every 5th level |
+| unlock | low drone and choir, a rising D-minor ostinato that turns major on arrival | chapter unlocked |
+| streak | ignition whoosh, taiko, brass rising a third | daily streak screen |
+| celebrate | accelerating taiko build + riser → full major braam, choir, high strings, timpani | programme finale |
+| bell | Higgsfield singing bowl (`4e2c59be-3b40-44ff-b78b-f038864fa6da`) in a 4 s hall | meditation and focus timers |
 
-Processing: DC removed, silent tail trimmed, loudness set per role (taps quietest, finale loudest), soft-limited to ≤ −3.7 dBFS peak in practice, MP3 112 kbps. Measured: every sound starts within 2 ms, except streak, whose whoosh swells in over ~50 ms and plays 1.1 s after the moment anyway. There is essentially no energy above 16 kHz (≤ 0.7 %), so no harsh aliasing. The Higgsfield sound-effect renders from Sound 2.0 (jobs listed in git history) are no longer used, apart from the bell.
+Measured: small sounds start within 3 ms. The moments start deliberately with their build: level up hits after a 0.9 s riser, the finale after a 1.3 s taiko build, and unlock and streak swell in over 0.14–0.15 s. Peaks are ≤ −2.9 dBFS and stereo width grows with importance (side/mid 0.05 for taps up to 0.58 for the finale).
 
 Total spent on Sound & Motion 2.0: **30.5 credits** (balance 39.75 → 9.25).

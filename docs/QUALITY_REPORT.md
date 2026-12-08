@@ -10,7 +10,7 @@
 | End-to-end in Chromium (exported web build, 390×844) | **22 / 22 steps pass**, 0 console errors | `npm run e2e` |
 | Same end-to-end flow with the OS in dark mode | **22 / 22 steps pass**, 0 console errors | `COLOR_SCHEME=dark node scripts/e2e.mjs` (after `npm run export:web`) |
 | Database migration + Row Level Security | **18 / 18 checks pass** on PostgreSQL 16 | `npm run test:db` |
-| Web export | builds; 7.6 MB total (JS including all 117 lessons, art and animation incl. the 0.34 MB 3D icon set, 0.81 MB of video clips, 0.22 MB sound) | `npm run export:web` |
+| Web export | builds; 8.8 MB total (JS including all 117 lessons, art and animation incl. the 0.34 MB 3D icon set, 0.81 MB of video clips, 0.95 MB sound) | `npm run export:web` |
 
 ## What the end-to-end run proves
 
@@ -69,6 +69,6 @@ Time from first screen to first win in the automated run: ~11 s (a person readin
 - Vault accepts pasted text only (no PDF upload) and is on-device.
 - No paywall/purchases, share cards, server push, analytics or crash reporting.
 - Rai's animations are 12-frame loops at 384 px (GIF-derived, 1-bit transparency edges); no video clips or rigged character.
-- **Nobody has listened to the sounds.** I can't hear in this environment, so the sounds were checked by measurement and spectrogram only: every file starts within 2 ms (streak's whoosh swells in over ~50 ms), peaks at ≤ −3.7 dBFS, has under 1 % of its energy above 16 kHz, and shows the intended notes, runs and slides. Whether they *sound* right, and the relative volumes on a phone speaker, need a human ear. The sound board artifact lets you audition all 14 in one place.
+- **Nobody has listened to the sounds.** I can't hear in this environment, so the cinematic set (Sound 4.0) was checked by measurement and spectrogram only: start latency, peaks (≤ −2.9 dBFS), loudness per role, stereo width, and the visible shape of each riser, hit, ostinato and tail. Whether it *sounds* cinematic, and how it balances on a phone speaker, needs a human ear. The sound board artifact plays all 19.
 - Clips were reviewed as frame sheets and verified playing in Chromium, not watched at full speed on a device.
 - Per-level personalisation of the action is a template using the user's goal, not an LLM rewrite.

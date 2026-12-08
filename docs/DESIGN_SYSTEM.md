@@ -60,12 +60,12 @@ Tokens: press 110 ms · quick 180 · enter 320 · slow 520 · celebrate 1400 · 
 When the OS "Reduce Motion" setting is on, every loop, entrance, sunburst and frame animation is replaced by its resting state. All motion uses React Native `Animated` on the native driver (bar width is the one exception). Reanimated is installed but was not adopted: the existing system already meets the budget, and mixing two animation systems adds risk.
 
 ## Sound
-"Playful game" set, fully synthesised: chip voices (pulse and triangle waves, arpeggios, noise drums) for a retro-platformer feel, and springy pluck voices for a bright learning-app feel. The melodies are original (see [ASSET_LIBRARY](ASSET_LIBRARY.md)). Three tiers:
-- **Micro** (tap, select, card, check): ≤ 0.3 s and quiet.
-- **Feedback** (correct, wrong, xp, nudge): 0.4–0.7 s. `wrong` is a soft comic "bwoop", never a buzzer.
-- **Moments** (complete, levelup, streak, unlock, celebrate): 0.8–2.6 s, the loudest tier. The meditation **bell** stays calm.
+Cinematic sound design in the style of modern epic film scores, fully synthesised and original (see [ASSET_LIBRARY](ASSET_LIBRARY.md)). Two layers share the key of D and one stereo hall:
+- **Touches** (tap, select, card, check, nudge, tally): felt piano or a tick, short room, quiet.
+- **Feedback** (correct and its combo steps, wrong, heart, xp): piano over strings. `wrong` is a low cello sigh, never a buzzer.
+- **Moments** (combo, complete, levelup, unlock, streak, celebrate): brass braams, taiko, risers, string ostinatos and choir in a 3.5–3.8 s hall. They are the loudest and widest. The meditation **bell** stays calm.
 
-One sound per beat. On the completion screen the moment plays first, then `streak` at 1.1 s if this was the day's first completion. Sound is never the only signal and can be turned off in Profile → Sounds.
+One sound per beat; the streak gets its own screen. Sound is never the only signal and can be turned off in Profile → Sounds.
 
 ## Game feel (in the level player)
 These are common game-design techniques built from scratch for NEXTME. No assets from other apps are used.
